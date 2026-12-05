@@ -1,0 +1,3 @@
+Extract over your existing project. Preserve data/ and reference/ CSVs.
+Optional expanded reference data: download airlines.dat and planes.dat from https://openflights.org/data and put in reference/. OpenFlights data ODbL / DbCL; acknowledge source and comply with license for redistribution. Snapshot may be outdated; imported operators are not automatically classified as passenger airlines.
+Classification and rarity are heuristic. Route statistics cover passenger flights in current location's retained session history (up to 500); photo statistics count unique aircraft queried since process start, not browser image delivery. No additional API calls. Existing CSV schema unchanged.
