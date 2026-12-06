@@ -1,3 +1,0 @@
-Extract over Stage 3.1. Stop Flask first. Preserve data and reference folders.
-Restart as normal; hard-refresh browser. Photos and logos can be toggled.
-Photos are requested only for the selected live aircraft, by ICAO hex; historical photos may show older liveries. No images stored by the program. Credits link to Planespotters. Photo metadata held in RAM, at most 512 entries, 30 minutes for successes. API requests spaced at least 10 seconds, 30 minute pause on 403/429. Gallery stays text-only to reduce traffic. Airline logos use a starter mapping to Soaring Symbols CDN, marks belong to respective airlines. Missing photos use silhouette; missing logos hidden. Demo does not request photos. No new dependencies. Live browser/API not tested here.

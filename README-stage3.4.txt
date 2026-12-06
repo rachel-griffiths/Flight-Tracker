@@ -1,5 +1,0 @@
-Flight Observatory 3.4 — patch for Stage 3.3
-Stop Flask, extract into the project folder, restart and hard refresh.
-Settings is collapsed initially; Kiosk hides navigation and settings; Esc or Exit kiosk restores them. Full screen is available inside Settings. Photo fit defaults to Fit; Fill crops. Preferences are stored in browser localStorage, not on server; location/radius still follow CLI or Apply.
-New logs: data/live/scarborough-v2.csv (or other location), demo logs under data/demo. Existing CSV files and route database are untouched. New fields: category, operator, aircraft_name, rare, route_source, photo_status. Photo status is last API lookup result observed when logging, not image delivery; not_checked means no completed lookup yet. ADSBDB origin and destination still omitted. No new photo requests for logging.
-Airport starter entries include RIX/EVRA and KRS/ENCN. Optional reference/airports.csv still supported. Added operator classifications from previous logs. No live API or browser test in build environment.
