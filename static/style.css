@@ -56,3 +56,24 @@ body.kiosk main>section:not([hidden]){margin-block:auto}
 #locationManager{border:1px solid var(--line);border-radius:8px;padding:10px;margin:8px 0}#locationManager h3{margin:0 0 6px;font-size:16px}#locationManager p{font-size:12px;color:var(--muted);margin:6px 0}#locationForm{display:flex;align-items:end;flex-wrap:wrap;gap:8px}#locationForm label{display:grid;gap:3px;font-size:12px}#cityName{width:180px}#cityLat,#cityLon{width:120px}.location-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px}.location-row button{font-size:12px}#locationList{margin-top:8px}
 /* 3.6.6.1: constrain display to viewport and isolate diagnostics layout. */
 html{width:100%;min-width:0}body{width:100%;min-width:0;max-width:100%;overflow-x:hidden}main,.compact-header,main>section{min-width:0;max-width:100%}.flight-body,.flight-heading,.display-toolbar{min-width:0;max-width:100%}.route>div{min-width:0}.route strong{overflow-wrap:anywhere}#diagnostics{min-width:0;max-width:100%;overflow-wrap:anywhere}#perfMetrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px}#perfMetrics>div{min-width:0}#perfChart{display:block;width:100%;max-width:100%;height:180px}body:has(#diagnostics:not([hidden])) main{height:auto;max-height:none;overflow:visible}body:has(#diagnostics:not([hidden])){overflow-y:auto}
+
+/* 3.6.7: consumer display polish; diagnostics remain in their own view. */
+#photoStatus{display:none!important}#routeStatus{min-height:0;margin:12px 0;color:var(--muted);font-size:13px}#routeStatus:empty{display:none}
+.compact-header{margin-bottom:14px;gap:8px 16px}.compact-header #views{gap:6px}.compact-header button{min-height:36px;padding:6px 12px}
+.display-toolbar{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);gap:12px 18px}.display-toolbar #kiosk{min-height:34px;padding:6px 12px}.display-toolbar #status{font-size:13px}
+.flight-heading .eyebrow{font-size:14px;font-weight:600;letter-spacing:.08em}.flight-heading #registration{font-size:15px}.flight-body{margin-top:20px}.visual-switch{margin-bottom:9px}.visual-switch button{min-height:32px}.flight-details .metrics{margin-top:22px;padding-top:18px;gap:12px}.flight-details .metrics small{letter-spacing:.06em}.transport{margin-top:10px}.transport #prev,.transport #next,.transport #pause{width:44px;height:40px}#flightDots{margin-top:12px}.photo-frame{border:1px solid var(--line)}
+@media(min-width:900px) and (min-height:650px) and (orientation:landscape){
+ body{padding:16px}main{padding:24px 28px}body:has(#flight:not([hidden])) main{display:flex;flex-direction:column;min-height:calc(100vh - 100px)}body.kiosk:has(#flight:not([hidden])) main{min-height:calc(100vh - 32px)}
+ #flight{width:100%;margin-block:auto}.flight-body{gap:36px}.photo-column .photo-frame{height:clamp(220px,calc(100vh - 420px),390px)}body.kiosk .photo-column .photo-frame{height:clamp(240px,calc(100vh - 350px),450px)}.display-toolbar{flex-shrink:0}body:has(#flight:not([hidden])) .display-toolbar{margin-top:20px}.route strong{font-size:clamp(40px,5vw,72px)}
+}
+@media(max-height:650px) and (orientation:landscape){.compact-header{margin-bottom:8px}.compact-header button{min-height:30px;padding:4px 8px}.flight-body{margin-top:6px}.visual-switch{margin-bottom:5px}.visual-switch button{min-height:26px}.flight-details .metrics{margin-top:8px;padding-top:8px}.display-toolbar{margin-top:8px;padding-top:6px}.display-toolbar #kiosk{min-height:28px}.transport{margin-top:4px}.transport #prev,.transport #next,.transport #pause{height:30px;width:36px}#flightDots{margin-top:4px}}
+/* Keep the footer and navigation within the same viewport budget. */
+@media(min-width:900px) and (min-height:650px) and (orientation:landscape){
+ body:has(#flight:not([hidden])){display:flex;flex-direction:column;min-height:100vh}
+ body:has(#flight:not([hidden])) main,body.kiosk:has(#flight:not([hidden])) main{flex:1 0 auto;min-height:0}
+ body:has(#flight:not([hidden])) footer{flex-shrink:0;margin-top:10px}
+ .compact-header{flex-shrink:0}body:has(#flight:not([hidden])) #flight{margin-block:auto}
+}
+@media(min-width:900px) and (min-height:650px) and (orientation:landscape){
+ .photo-column .photo-frame{height:clamp(145px,calc(100vh - 505px),350px)}body.kiosk .photo-column .photo-frame{height:clamp(170px,calc(100vh - 435px),420px)}
+}
