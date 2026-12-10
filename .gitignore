@@ -52,11 +52,6 @@ data/locations.json
 *.sqlite3-wal
 *.sqlite3-shm
 
-# Downloaded reference databases
-reference/airports.csv
-reference/airlines.dat
-reference/planes.dat
-
 # Performance reports and logs
 performance.csv
 browser-performance*.csv
