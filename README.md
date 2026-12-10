@@ -465,3 +465,31 @@ Flask's development server is suitable for this local prototype, not an internet
 ### Documentation scope
 
 This guide is based on the available cumulative stage archives through 3.6.6 Revised and the recorded successful VirtualBox setup. The private GitHub repository was not inspected directly; local changes after that archive may differ. Commands reproduce the observed workflow, but this guide has not been independently executed end-to-end on a fresh VM. The repository URL and credentials are intentionally placeholders/omitted. The exact latest package availability may change.
+
+Flight Observatory 3.6.8 - incremental historical statistics
+Apply over working 3.6.7. No dependencies or UI changes.
+Files: aviation_stats.py, history_index.py, test_history_index.py.
+
+CSV files remain authoritative and are never modified by the statistics engine.
+On first statistics request, a disposable <location>-history-v2.sqlite index is
+created in data/live (or data/demo). Subsequent requests import only newly appended
+complete CSV records and recompute only affected identity/callsign groups. Filters,
+encounters, collection, rankings, records and geography retain their existing semantics.
+The index excludes withheld ADSBDB route endpoints. No new network requests.
+
+The first request can take longer than the old engine. The index for the supplied
+233730 observations occupied about 87 MiB. On the test host, peak process RSS was
+about 110 MiB vs 463 MiB for the old engine; cold 4.89s, warm restart 0.066s,
+new observation 0.088s. Actual Pi results will differ. Encounter summaries and
+unique time buckets are still held in RAM; memory is not constant for unlimited history.
+Growing files are assumed append-only. Replacement, truncation, and boundary changes
+are detected; if editing CSVs in place, stop the application and delete the derived
+index to guarantee a full rebuild. Incomplete trailing records are deferred until
+newline completion. If an index becomes damaged, stop the application and delete
+only the corresponding *-history-v2.sqlite file (and its journal if present).
+Never delete the CSVs. Keep index files out of Git.
+
+Tests: python -m unittest test_aviation_stats test_aviation_geo test_location_presets test_photos test_history_index
+14 tests passed on test host; complete JSON output matched the old engine on the
+supplied dataset and again after adding one observation in a separate test copy.
+

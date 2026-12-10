@@ -1,6 +1,8 @@
-"""Read-only historical aggregation. No network calls or new route storage."""
-import csv, math, threading
-from collections import Counter, defaultdict
+"""Historical aggregation using a disposable local index. No network calls."""
+import math, threading
+from contextlib import closing
+import history_index
+from collections import Counter
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from metadata import enrich, AIRPORTS
@@ -19,54 +21,47 @@ def number(v):
 def load_encounters(folder, location):
     paths=[Path(folder)/(location+s) for s in ('.csv','-v2.csv')]
     paths=[p for p in paths if p.is_file()]
-    signature=tuple((str(p),p.stat().st_size,p.stat().st_mtime_ns) for p in paths)
+    signature=tuple((str(p),st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns) for p in paths for st in [p.stat()])
     key=(str(folder),location)
     with _lock:
         old=_cache.get(key)
         if old and old[0]==signature:return old[1]
-        groups=defaultdict(list); seen=set(); ticks=set(); skipped=0
-        for p in paths:
-            with p.open(encoding='utf-8-sig',newline='') as f:
-                for r in csv.DictReader(f):
-                    try:
-                        t=datetime.fromisoformat(r['utc'].replace('Z','+00:00'))
-                        if t.tzinfo is None:t=t.replace(tzinfo=timezone.utc)
-                        t=t.timestamp()
-                        ident=(r.get('hex') or r.get('registration') or '').strip().upper()
-                        call=(r.get('callsign') or '').strip().upper()
-                        if not ident or (r.get('location') or '').lower()!=location:raise ValueError()
-                    except (ValueError,TypeError,KeyError,AttributeError):skipped+=1;continue
-                    dedup=(ident,call,t)
-                    if dedup in seen:continue
-                    seen.add(dedup);ticks.add(int(t)//10)
-                    groups[ident,call].append((t,r))
-        encounters=[]
-        for (ident,call), rows in groups.items():
-            rows.sort(key=lambda x:x[0]); e=None
-            for t,r in rows:
-                if e is None or t-e['last']>GAP:
-                    e=dict(identity=ident,callsign=call,first=t,last=t,observations=0,registration='',type='',operator='',aircraft_name='',category='',rare=False,origin='',destination='',route_source='',photo_status='not_checked',altitude_ft=None,speed_kt=None,distance_nm=None)
-                    encounters.append(e)
-                e['last']=t;e['observations']+=1
-                for k in ('registration','type','operator','aircraft_name','category'):
-                    if r.get(k):e[k]=r[k]
-                e['rare'] |= str(r.get('rare','')).lower() in ('true','1','yes')
-                if r.get('route_status')=='not_logged' or (r.get('route_source') or '').lower()=='adsbdb':
-                    if not e['origin']:e['route_source']='ADSBDB (not retained)'
-                elif r.get('origin') and r.get('destination') and r.get('route_status')=='found':
-                    e.update(origin=r['origin'].upper(),destination=r['destination'].upper(),route_source=r.get('route_source') or 'HexDB (legacy)')
-                ps=r.get('photo_status')
-                if ps and ps!='not_checked' and e['photo_status']!='found':e['photo_status']=ps
-                for k,fn in [('altitude_ft',max),('speed_kt',max),('distance_nm',min)]:
-                    v=number(r.get(k)); prior=e[k]
-                    if v is not None:e[k]=v if prior is None else fn(v,prior)
+        if not paths:return ([],[],0,[])
+        encounters=[]; ticks=set()
+        with closing(history_index.connect(folder,location)) as db:
+            history_index.sync(db,[Path(folder)/(location+s) for s in ('.csv','-v2.csv')],location)
+            skipped=db.execute('SELECT COALESCE(SUM(skipped),0) FROM sources').fetchone()[0]
+            with db:
+                for ident,call in history_index.dirty_groups(db):
+                    e=None; group_encounters=[]; group_ticks=set()
+                    for t,r in history_index.rows(db,ident,call):
+                        group_ticks.add(int(t)//10)
+                        if e is None or t-e['last']>GAP:
+                            e=dict(identity=ident,callsign=call,first=t,last=t,observations=0,registration='',type='',operator='',aircraft_name='',category='',rare=False,origin='',destination='',route_source='',photo_status='not_checked',altitude_ft=None,speed_kt=None,distance_nm=None)
+                            group_encounters.append(e)
+                        e['last']=t;e['observations']+=1
+                        for k in ('registration','type','operator','aircraft_name','category'):
+                            if r.get(k):e[k]=r[k]
+                        e['rare'] |= str(r.get('rare','')).lower() in ('true','1','yes')
+                        if r.get('route_status')=='not_logged' or (r.get('route_source') or '').lower()=='adsbdb':
+                            if not e['origin']:e['route_source']='ADSBDB (not retained)'
+                        elif r.get('origin') and r.get('destination') and r.get('route_status')=='found':
+                            e.update(origin=r['origin'].upper(),destination=r['destination'].upper(),route_source=r.get('route_source') or 'HexDB (legacy)')
+                        ps=r.get('photo_status')
+                        if ps and ps!='not_checked' and e['photo_status']!='found':e['photo_status']=ps
+                        for k,fn in [('altitude_ft',max),('speed_kt',max),('distance_nm',min)]:
+                            v=number(r.get(k)); prior=e[k]
+                            if v is not None:e[k]=v if prior is None else fn(v,prior)
+                    history_index.save_summary(db,ident,call,group_encounters,group_ticks)
+            for group_encounters,group_ticks in history_index.summaries(db):
+                encounters.extend(group_encounters);ticks.update(group_ticks)
         for e in encounters:
             m=enrich(dict(callsign=e['callsign'],type=e['type']))
             for k in ('operator','aircraft_name','category'):
                 if not e[k] or (k=='operator' and e[k].strip().lower()=='unknown operator') or (k=='category' and e[k]=='Unknown' and m.get(k)!='Unknown'):
                     e[k]=m.get(k) or ('Unknown' if k=='category' else '')
             e['rare'] |= m['rare']
-        result=(encounters,sorted(ticks),skipped,[p.name for p in paths]);_cache[key]=(signature,result);return result
+        result=(encounters,sorted(ticks),skipped,[p.name for p in paths]);_cache.clear();_cache[key]=(signature,result);return result
 
 def iso(t):return datetime.fromtimestamp(t,timezone.utc).isoformat()
 def stats(folder,location,period='all',category='all',operator='',aircraft_type=''):
